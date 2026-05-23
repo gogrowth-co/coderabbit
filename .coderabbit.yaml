@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# ============================================================
+# gogrowth-co ORG-WIDE CodeRabbit config
+# Place this file in a repo named "coderabbit" at gogrowth-co/coderabbit
+# It applies automatically to any repo without its own .coderabbit.yaml
+# ============================================================
+
+language: "en-US"
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: true
+  high_level_summary: true
+  high_level_summary_placeholder: "@coderabbitai summary"
+  poem: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - main
+      - master
+      - develop
+
+  # ── Security: check every file for leaked secrets ──────────────────────────
+  path_instructions:
+    - path: "**/*.js"
+      instructions: |
+        Review for:
+        - Hardcoded private keys, mnemonics, API keys, or secrets (even in comments)
+        - Unsafe use of eval() or dynamic code execution
+        - Prototype pollution vulnerabilities
+        - Missing input validation on user-supplied data
+        - Unsafe JSON.parse without try/catch on untrusted input
+        - Race conditions in async/await flows
+
+    - path: "**/*.ts"
+      instructions: |
+        Review for:
+        - Hardcoded private keys, mnemonics, API keys, or secrets
+        - Type assertions (as any, as unknown) that bypass type safety
+        - Missing null/undefined checks on external data
+        - Unsafe use of eval() or Function constructor
+        - Race conditions in async/await flows
+
+    - path: "**/*ethers*"
+      instructions: |
+        This file interacts with blockchain via ethers.js. Check carefully for:
+        - Private key or mnemonic exposure (hardcoded, logged, or passed insecurely)
+        - Missing signer validation before transactions
+        - Lack of gas limit protection (potential infinite cost)
+        - Missing error handling on transaction sends and waits
+        - Reentrancy-like logic: state updated before awaiting tx confirmation
+        - Use of .call() vs .send() (read vs write confusion)
+        - Insufficient slippage or deadline protection in swap operations
+        - Missing checks on tx receipt status (receipt.status === 0 = failed)
+
+    - path: "**/scripts/**"
+      instructions: |
+        These are operational scripts. Check for:
+        - Shell injection via unescaped user input
+        - Hardcoded credentials or tokens
+        - Missing error handling that could cause silent failures
+        - Destructive operations without confirmation or dry-run mode
+        - Exposed environment variable values in logs
+
+    - path: "**/.env*"
+      instructions: |
+        CRITICAL: Flag immediately if any .env file with real values appears in a PR.
+        .env files should never be committed. Check .gitignore is correct.
+
+    - path: "**/deploy*"
+      instructions: |
+        Deployment scripts — review carefully for:
+        - Missing rollback strategy
+        - Hardcoded environments or credentials
+        - Operations that could affect production without confirmation
+        - Missing pre-flight checks
+
+    - path: "**/*.sol"
+      instructions: |
+        Solidity smart contract — apply full security audit:
+        - Reentrancy (CEI pattern, nonReentrant modifier)
+        - Integer overflow/underflow (Solidity 0.8+ or SafeMath)
+        - Access control (onlyOwner, role checks, msg.sender validation)
+        - Unchecked external call return values
+        - Front-running and MEV vulnerabilities
+        - Flash loan attack vectors
+        - Oracle price manipulation
+        - Proper event emission for all state changes
+        - Self-destruct and delegatecall risks
+
+  # ── Tools ──────────────────────────────────────────────────────────────────
+  tools:
+    semgrep:
+      enabled: true
+    opengrep:
+      enabled: true
+    gitleaks:
+      enabled: true        # secret scanning in diffs
+    trufflehog:
+      enabled: true        # deep secret scanning with verification
+    checkov:
+      enabled: true        # IaC security (Docker, GitHub Actions)
+    trivy:
+      enabled: true        # dependency CVEs
+
+chat:
+  auto_reply: true
